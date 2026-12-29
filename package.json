@@ -21,7 +21,8 @@
     "dist/*.js",
     "assets",
     "examples/electron",
-    "docs",
+    "docs/flight.gif",
+    "docs/protocol.md",
     "dist/*.d.ts",
     "dist/navi.html"
   ],
@@ -35,6 +36,7 @@
     "mac:helper": "mkdir -p dist && swiftc examples/electron/focus.swift -o dist/navi-focus",
     "mac:focus": "npm run build && npm run mac:helper && electron examples/electron/main.cjs --system-focus",
     "browser": "npm run build && node test/browser.mjs",
+    "site": "npm run build && node scripts/site.mjs",
     "preview": "npm run build && node scripts/preview.mjs"
   },
   "devDependencies": {

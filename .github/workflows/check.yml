@@ -17,6 +17,7 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts
       - run: npm test
+      - run: node scripts/site.mjs --check
       - run: node test/browser.mjs
       - run: node scripts/export.mjs
       - run: npm pack --dry-run
