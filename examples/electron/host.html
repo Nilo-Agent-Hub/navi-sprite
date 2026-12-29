@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'"
+    />
+    <title>纳薇 · Electron</title>
+    <style>
+      body {
+        background: #0e3733;
+        color: #f7f6df;
+        font: 16px system-ui;
+        padding: 26px;
+      }
+      button,
+      input {
+        background: #244d46;
+        color: inherit;
+        border: 1px solid #65978d;
+        padding: 10px;
+        border-radius: 12px;
+        font: inherit;
+        margin: 6px;
+      }
+      :focus-visible {
+        outline: 3px solid #fbce68;
+      }
+      input::placeholder {
+        color: #9fc8bb;
+      }
+      input {
+        width: 55%;
+      }
+      div {
+        display: flex;
+        justify-content: space-between;
+        margin: 30px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>纳薇的桌面飞行</h2>
+    <div>
+      <input id="first" placeholder="写下想法" aria-label="写下想法" /><button id="second">检查</button>
+    </div>
+    <button data-mode="patrol">巡航</button><button data-mode="home">回家</button>
+    <button data-action="waving">招手</button><button data-action="success">庆祝</button>
+    <button data-action="sleeping">小睡</button><button data-action="idle">醒来</button>
+    <script src="./host.js"></script>
+  </body>
+</html>
