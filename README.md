@@ -2,9 +2,11 @@
 
 一只用 TypeScript 和 Canvas 2D 画出来的桌面精灵。纳薇会来回飞，缩小后停在按钮或输入框旁边，转头看向目标，再飞回原处。浏览器运行时零依赖，支持透明背景、减弱动态和离线使用。
 
-![招呼、飞向树梢、月亮和湖边，再回家庆祝](docs/flight.gif)
+![摇头、绕飞、巡航、缩小跟随与返航](docs/flight.gif)
 
 纳薇的上翼沿翼面长 207 单位，球体基准半径 83 单位。待机、倾听、工作、等待沿用原头像的四翼曲线和节奏。转身时，远侧翅膀随透视自然缩短。
+
+飞行时，上翼先发力，下翼稍后跟上。爬升、滑行、减速用不同的翼展和倾角。突然换目标时，纳薇保留刚才的速度，转弯时仍在拍翅。摇头以左右转身为主，转圈时沿椭圆飞行，远处看起来更小。
 
 ## 先试飞
 
@@ -17,11 +19,11 @@ npm run build
 npm run dev
 ```
 
-HTML 包含完整舞台与全部动作。点场景空处可以自由飞行，按 Tab 或点三个标记可以体验焦点跟随。`npm run dev` 打开 Electron 控制窗和桌面透明层。点击输入框再点检查按钮，纳薇会飞到各自旁边。关闭控制窗即退出。
+HTML 包含完整舞台与全部动作。可以打开三分之一速慢放，观察翼尖、转身和减速。点场景空处可以自由飞行，按 Tab 或点三个标记可以体验焦点跟随。`npm run dev` 打开 Electron 控制窗和桌面透明层。点击输入框再点检查按钮，纳薇会飞到各自旁边。关闭控制窗即退出。
 
 ## 在自己的项目里用
 
-在本仓运行 `npm pack`，然后在应用目录用 `npm install /path/to/nilo-agent-hub-navi-sprite-0.2.0.tgz` 安装本地包。也可以直接使用编译后的 `dist/index.js` 和同目录模块。
+在本仓运行 `npm pack`，然后在应用目录用 `npm install /path/to/nilo-agent-hub-navi-sprite-0.3.0.tgz` 安装本地包。也可以直接使用编译后的 `dist/index.js` 和同目录模块。
 
 ### Web
 
@@ -87,6 +89,10 @@ app.whenReady().then(async () => {
 | [Codex 宠物包](assets/codex/navi) | pet.json 和透明 spritesheet.png。将整个 navi 目录放入 `$CODEX_HOME/pets/`，默认路径为 `~/.codex/pets/navi/`。已有同名宠物时先保留原文件 |
 
 Codex 的九行动画由客户端控制。任意坐标飞行和跨应用跟随需要运行 Web 或 Electron 宿主。[协议比较与指令参考](docs/protocol.md) 列出坐标、权限、素材和替换方式。
+
+## 从 0.2 升级
+
+指令和 v2 轨道格式不变。四个原头像动作和过渡保持原样。左右飞、摇头和转圈的周期已调整，使用逐帧素材时请同步更新 motions.json 和 motions.png。预览时可用 `navi.setPlaybackRate(1 / 3)` 慢放，传入 1 恢复原速。
 
 ## 从 0.1 升级
 

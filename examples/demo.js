@@ -34,7 +34,7 @@ const names = [
 let palette = 'grove',
   reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
 function select(el, text) {
-  press('nav button,.marker', el)
+  press('#patrol,#home,.marker', el)
   one('#mode').textContent = text
 }
 function restore() {
@@ -44,6 +44,12 @@ function restore() {
   press('#actions button', one('#actions button'))
 }
 one('#home').onclick = restore
+const slow = one('#slow')
+slow.onclick = () => {
+  const on = slow.getAttribute('aria-pressed') !== 'true'
+  slow.setAttribute('aria-pressed', on)
+  pet.setPlaybackRate(on ? 1 / 3 : 1)
+}
 one('#patrol').onclick = () => {
   if (reduced) return
   select(one('#patrol'), '林间巡航')
@@ -96,6 +102,7 @@ document.querySelectorAll('[data-palette]').forEach(
 )
 function toggle() {
   reduced = !reduced
+  slow.disabled = reduced
   one('#patrol').disabled = reduced
   one('#motion').setAttribute('aria-pressed', reduced)
   if (reduced && pet.state.mode === 'patrol') restore()
@@ -103,5 +110,6 @@ function toggle() {
 }
 one('#motion').setAttribute('aria-pressed', reduced)
 one('#patrol').disabled = reduced
+slow.disabled = reduced
 one('#motion').onclick = toggle
 previews()

@@ -95,3 +95,61 @@ export function wing(
     emit(side * px, upper ? -py : py)
   }
 }
+
+/** Signed heading in radians and stroke bias for free flight. A positive heading
+ * trails both wings towards screen left. The body remains upright in a turn. */
+export interface Steering {
+  heading: number
+  spread: number
+}
+
+/** Project both local wing planes through one yaw. Pitch carries the sweep into
+ * depth, while the leading edge twists with a delay towards the tip. */
+export function airfoil(
+  stroke: Pick<Stroke, 'beat' | 'power'>,
+  steering: Steering,
+  side: number,
+  upper: boolean,
+  emit: (x: number, y: number) => void,
+) {
+  const { heading, spread } = steering
+  const yawX = cos(heading),
+    yawZ = sin(heading)
+  const sign = upper ? -1 : 1
+  const phase = stroke.beat - (upper ? 0 : 1.08) + side * 0.085 * yawZ
+  const drive = stroke.power * (1 - side * yawZ * 0.09)
+  function axes(t: number) {
+    const angle = phase + (0.45 - t) * (upper ? 1.04 : 0.81)
+    const down = drive * cos(angle),
+      back = drive * sin(angle)
+    const sweep =
+      rad * (upper ? 37 + spread - 21 * down + 7 * back : 31 + spread * 0.55 - 15 * down + 6 * back)
+    const pitch = rad * (upper ? 29 - 21 * down + 6 * back : 23 - 17 * down)
+    const roll = rad * (21 - 23 * back + 5 * down) * (0.74 + 0.4 * t)
+    const x = sin(sweep),
+      y = cos(sweep),
+      p = sin(pitch),
+      q = cos(pitch)
+    // Orthogonal span and chord vectors in the wing plane, foreshortened
+    // only by projection. Rear depth is negative.
+    const spanX = side * x * q * yawX - p * yawZ
+    const spanY = sign * y * q
+    const edgeX = side * (y * cos(roll) - x * p * sin(roll)) * yawX - q * sin(roll) * yawZ
+    const edgeY = -sign * (x * cos(roll) + y * p * sin(roll))
+    return [spanX, spanY, edgeX, edgeY]
+  }
+  const rootX = side * (upper ? 34 : 27) * yawX - 23 * yawZ
+  const rootY = sign * (upper ? 51 : 47)
+  for (const [width, length] of upper ? fore : hind) {
+    const t = length / (upper ? 207 : 102)
+    let x = rootX,
+      y = rootY
+    for (let n = 0; n < 4; n++) {
+      const [dx, dy] = axes((t * (n + 0.5)) / 4)
+      x += (length * dx) / 4
+      y += (length * dy) / 4
+    }
+    const [, , ex, ey] = axes(t)
+    emit(x + width * ex, y + width * ey)
+  }
+}

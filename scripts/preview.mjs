@@ -21,17 +21,17 @@ try {
   await page.clock.runFor(32)
   const clip = await page.locator('#scene').boundingBox()
   const steps = {
-    0: '#actions button:nth-child(9)',
-    22: '[aria-label="树梢"]',
-    42: '[aria-label="月亮"]',
-    65: '[aria-label="湖边"]',
-    84: '#home',
-    97: '#actions button:nth-child(11)',
-    119: '#home',
+    0: '#actions button:nth-child(15)',
+    38: '#actions button:nth-child(16)',
+    82: '#home',
+    88: '#patrol',
+    126: '[aria-label="树梢"]',
+    153: '[aria-label="月亮"]',
+    183: '#home',
   }
-  for (let i = 0; i < 124; i++) {
+  for (let i = 0; i < 211; i++) {
     if (steps[i]) await page.evaluate((selector) => document.querySelector(selector).click(), steps[i])
-    await page.clock.runFor(64)
+    await page.clock.runFor(40)
     await page.screenshot({ clip, path: join(dir, i + '.png') })
   }
   execFileSync('ffmpeg', [
@@ -39,7 +39,7 @@ try {
     'error',
     '-y',
     '-framerate',
-    '15.625',
+    '25',
     '-i',
     join(dir, '%d.png'),
     '-filter_complex',

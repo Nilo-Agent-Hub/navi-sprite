@@ -65,19 +65,19 @@
     },
     {
       "action": "shaking",
-      "ms": 1200
+      "ms": 1440
     },
     {
       "action": "spinning",
-      "ms": 1590
+      "ms": 1740
     },
     {
       "action": "fly-right",
-      "ms": 810
+      "ms": 960
     },
     {
       "action": "fly-left",
-      "ms": 810
+      "ms": 960
     },
     {
       "action": "focus",

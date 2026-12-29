@@ -183,6 +183,9 @@
         color: #60776b;
         font-size: 13px;
       }
+      nav {
+        flex-wrap: wrap;
+      }
       nav button {
         display: flex;
         align-items: center;
@@ -257,6 +260,9 @@
         }
         section {
           gap: 14px;
+        }
+        nav {
+          flex-wrap: wrap;
         }
         nav button {
           padding: 9px 12px;
@@ -381,6 +387,10 @@
             <svg viewBox="0 0 24 24"><path d="M8 7H21L17 3M16 17H3L7 21" /></svg>来回飞</button
           ><button id="home" aria-pressed="true">
             <svg viewBox="0 0 24 24"><path d="M3 10L12 3L21 10V21H15V14H9V21H3Z" /></svg>回家
+          </button>
+          <button id="slow" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 1-9 9M12 7v5l4 2M4 8l1-1M7 5l1-1" /></svg
+            >慢放 ⅓×
           </button>
         </nav>
         <small>点空处自由飞行，点标记或按 Tab 跟随焦点</small>
