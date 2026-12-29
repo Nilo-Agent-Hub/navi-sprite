@@ -1,4 +1,4 @@
-import { actions, type Action } from './motion.js'
+import { actions, type Action, type Course } from './motion.js'
 
 export interface Point {
   x: number
@@ -100,7 +100,8 @@ interface Leg {
   duration: number
   from: Location
   to: Location
-  arc: number
+  bend: Point
+  momentum: Point
 }
 
 export class Flight {
@@ -112,6 +113,11 @@ export class Flight {
   private area: Rect
   private origin: Point
   private reduced = false
+  private velocity: Point = { x: 0, y: 0 }
+  private control?: Course
+  get course() {
+    return this.control
+  }
   constructor(
     area: Rect,
     home: Point,
@@ -128,7 +134,9 @@ export class Flight {
     return this.destination.type
   }
   get direction() {
-    return this.leg ? (this.leg.to.x >= this.leg.from.x ? 1 : -1) : 0
+    if (!this.leg) return 0
+    if (Math.abs(this.velocity.x) > 12) return Math.sign(this.velocity.x)
+    return this.leg.to.x >= this.leg.from.x ? 1 : -1
   }
   get look() {
     const dest = this.destination
@@ -196,6 +204,8 @@ export class Flight {
     this.next = Infinity
     if (this.reduced || instant || (d < 0.5 && from.scale === to.scale)) {
       this.leg = undefined
+      this.velocity = { x: 0, y: 0 }
+      this.control = undefined
       this.current = to
       if (patrol) this.next = now + 700
       return
@@ -206,9 +216,52 @@ export class Flight {
         : patrol
           ? clamp(d * 2.8, 1200, 4300)
           : clamp(220 + d * 0.76, 240, 1050)
-    const height = d < 80 ? 0 : Math.min(140, d * 0.22)
-    const arc = Math.min(from.y, to.y) - area.y < height + this.size / 2 ? height : -height
-    this.leg = { start: now, from, to, arc, duration }
+    // Bend normal to the long axis. A quadratic control point inside the
+    // work area avoids the flat-topped arcs produced by clipping a high jump.
+    const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2, scale: (from.scale + to.scale) / 2 }
+    const height = d < 80 ? 0 : Math.min(115, d * 0.19)
+    const vertical = Math.abs(to.y - from.y) > Math.abs(to.x - from.x)
+    const dx = vertical ? (mid.x < area.x + area.width / 2 ? 1 : -1) : 0
+    const dy = vertical ? 0 : mid.y - area.y < height + this.size / 2 ? 1 : -1
+    const control = fit(
+      { ...mid, x: mid.x + 2 * height * dx, y: mid.y + 2 * height * dy },
+      area,
+      this.size,
+    )
+    const bend = { x: (control.x - mid.x) / 2, y: (control.y - mid.y) / 2 }
+    // Carry the incoming tangent into a changed destination, then shed it
+    // over the first 150 ms. A short hop should not overshoot the next control.
+    const factor = Math.min(
+      1,
+      Math.max(140, 4 * d) / Math.max(1, Math.hypot(this.velocity.x, this.velocity.y)),
+    )
+    const momentum = { x: this.velocity.x * factor, y: this.velocity.y * factor }
+    this.leg = { start: now, from, to, bend, momentum, duration }
+    this.updateMotion(0)
+  }
+
+  private updateMotion(u: number) {
+    const leg = this.leg!
+    const t = u * u * (3 - 2 * u),
+      dt = (6 * u * (1 - u) * 1000) / leg.duration
+    const tail = Math.min(0.15, leg.duration / 1000)
+    const k = Math.min(1, (u * leg.duration) / (1000 * tail))
+    const residual = (1 - k) * (1 - 3 * k)
+    const slope = (axis: 'x' | 'y') =>
+      dt * (leg.to[axis] - leg.from[axis] + 4 * (1 - 2 * t) * leg.bend[axis]) +
+      leg.momentum[axis] * residual
+    const vx = slope('x'),
+      vy = slope('y')
+    this.velocity = { x: vx, y: vy }
+    const speed = Math.hypot(vx, vy)
+    const brake = Math.max(0, Math.min(1, (u - 0.6) / 0.4))
+    this.control = {
+      heading: vx / Math.max(105, speed),
+      climb: clamp(-vy / 410, -1, 1),
+      thrust: clamp(speed / 620, 0, 1),
+      brake: Math.sin(Math.PI * brake) * Math.min(1, leg.duration / 380),
+    }
+    return { t, carry: tail * k * (1 - k) ** 2 }
   }
 
   sample(now: number): Location {
@@ -221,17 +274,18 @@ export class Flight {
     const u = clamp((now - leg.start) / leg.duration, 0, 1)
     if (u === 1) {
       this.leg = undefined
+      this.velocity = { x: 0, y: 0 }
+      this.control = undefined
       if (this.mode === 'patrol') this.next = now + 700
       return (this.current = leg.to)
     }
-    // Smooth tangents at both ends, including the vertical part of the arc.
-    const t = u * u * (3 - 2 * u),
+    const { t, carry } = this.updateMotion(u),
       a = leg.from,
       b = leg.to
     return (this.current = fit(
       {
-        x: a.x + (b.x - a.x) * t,
-        y: a.y + (b.y - a.y) * t + leg.arc * 4 * t * (1 - t),
+        x: a.x + (b.x - a.x) * t + leg.bend.x * 4 * t * (1 - t) + leg.momentum.x * carry,
+        y: a.y + (b.y - a.y) * t + leg.bend.y * 4 * t * (1 - t) + leg.momentum.y * carry,
         scale: a.scale + (b.scale - a.scale) * t,
       },
       this.area,

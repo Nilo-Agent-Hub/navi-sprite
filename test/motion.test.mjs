@@ -14,7 +14,7 @@ import {
 
 test('all tracks sample at fractional frames, hold the transition pose and loop', () => {
   const tracks = makeTracks()
-  assert.equal(actions.length, 20)
+  assert.equal(actions.length, 21)
   for (const key of actions) {
     const player = new ClipPlayer(tracks)
     const frames = tracks.clips[key]
@@ -35,6 +35,32 @@ test('all tracks sample at fractional frames, hold the transition pose and loop'
   assert.throws(() => new ClipPlayer({ ...tracks, frameMs: 0 }), RangeError)
   assert.equal(activity(true, true, true), 'waiting')
   assert.equal(activity(false, true, false), 'listening')
+})
+test('task cues keep the v2 layout and distinguish input, writing and inspection', () => {
+  assert.equal(actions[6], 'typing')
+  assert.equal(actions[20], 'recording')
+  for (const action of ['typing', 'recording', 'review']) {
+    assert.ok(accepts({ v: 1, type: 'play', action }))
+    const p = poseAt(action, 0.42)
+    for (const j of [4, 9, 14]) {
+      assert.ok(p[j + 4] > 0)
+      assert.ok(p[j] - Math.abs(p[j + 2]) - p[j + 4] > p[0] + p[2])
+    }
+  }
+  for (let i = 0; i < 3; i++) {
+    const dots = poseAt('typing', 0.22 + 0.18 * i)
+    const j = 4 + 5 * i
+    assert.deepEqual(dots.slice(j + 2, j + 4), [0, 0])
+    assert.ok(dots[j + 4] === Math.max(dots[8], dots[13], dots[18]))
+    assert.ok(dots[j + 1] < dots[4 + 5 * ((i + 1) % 3) + 1])
+  }
+  const lines = (phase) => {
+    const pose = poseAt('recording', phase)
+    return [6, 11, 16].filter((j) => pose[j] > 0).length
+  }
+  assert.deepEqual([0, 0.18, 0.33, 0.5, 0.95].map(lines), [0, 1, 2, 3, 0])
+  const offset = (p) => p[9] - p[0]
+  assert.ok(offset(poseAt('review', 0.5)) - offset(poseAt('review', 0)) > 40)
 })
 test('reject malformed, unknown and nonfinite events', () => {
   const rect = { x: -1920, y: 12, width: 2, height: 4 }

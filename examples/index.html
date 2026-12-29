@@ -183,7 +183,11 @@
         color: #60776b;
         font-size: 13px;
       }
-      nav button {
+      nav {
+        flex-wrap: wrap;
+      }
+      nav button,
+      #trails {
         display: flex;
         align-items: center;
         gap: 6px;
@@ -192,6 +196,20 @@
         border-radius: 20px;
         font-size: 14px;
         font-weight: 500;
+      }
+      #trails {
+        color: inherit;
+        border: 0;
+        cursor: pointer;
+        padding: 9px 12px;
+      }
+      #trails:focus-visible {
+        outline: 3px solid #f0ae38;
+        outline-offset: 3px;
+      }
+      #trails:disabled {
+        opacity: 0.5;
+        cursor: default;
       }
       nav button:hover,
       #motion:hover {
@@ -208,7 +226,7 @@
       }
       #actions {
         display: grid;
-        grid-template-columns: repeat(10, 1fr);
+        grid-template-columns: repeat(7, 1fr);
         gap: 9px;
       }
       #actions button {
@@ -249,14 +267,14 @@
         letter-spacing: 1px;
       }
       @media (max-width: 820px) {
-        #actions {
-          grid-template-columns: repeat(5, 1fr);
-        }
         main {
           padding: 0 16px 20px;
         }
         section {
           gap: 14px;
+        }
+        nav {
+          flex-wrap: wrap;
         }
         nav button {
           padding: 9px 12px;
@@ -266,6 +284,14 @@
         }
       }
       @media (max-width: 580px) {
+        nav {
+          gap: 6px;
+        }
+        nav button,
+        #trails {
+          padding: 8px 10px;
+          font-size: 13px;
+        }
         .title span,
         .title b {
           display: none;
@@ -293,7 +319,10 @@
           padding: 14px 0;
         }
         #scene {
-          height: 310px;
+          position: sticky;
+          top: 0;
+          z-index: 1;
+          height: min(310px, 41vh);
           border-radius: 21px;
         }
         #mode {
@@ -307,10 +336,12 @@
           font-size: 12px;
         }
         #actions {
+          grid-template-columns: repeat(3, 1fr);
           gap: 6px;
         }
         #actions button {
           font-size: 12px;
+          scroll-margin-top: min(322px, 44vh);
         }
       }
       @media (max-width: 365px) {
@@ -382,12 +413,22 @@
           ><button id="home" aria-pressed="true">
             <svg viewBox="0 0 24 24"><path d="M3 10L12 3L21 10V21H15V14H9V21H3Z" /></svg>回家
           </button>
+          <button id="slow" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 1-9 9M12 7v5l4 2M4 8l1-1M7 5l1-1" /></svg
+            >慢放 ⅓×
+          </button>
+          <select id="trails" aria-label="飞行尾迹">
+            <option value="dust">微尘</option>
+            <option value="comet">彗尾</option>
+            <option value="ribbon">流光</option>
+            <option value="off">无尾迹</option>
+          </select>
         </nav>
         <small>点空处自由飞行，点标记或按 Tab 跟随焦点</small>
       </section>
       <footer>
         <h2>动作图鉴</h2>
-        <span>20 MOTIONS</span>
+        <span id="count"></span>
       </footer>
       <div id="actions"></div>
     </main>

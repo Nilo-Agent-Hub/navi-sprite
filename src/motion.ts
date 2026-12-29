@@ -1,5 +1,5 @@
 import type { Tracks } from './player.js'
-import { rad, wing } from './wing.js'
+import { rad, wing, airfoil, type Steering } from './wing.js'
 
 export const durations = {
   idle: 4800,
@@ -16,12 +16,13 @@ export const durations = {
   failed: 2010,
   surprised: 1200,
   nodding: 1200,
-  shaking: 1200,
-  spinning: 1590,
-  'fly-right': 810,
-  'fly-left': 810,
+  shaking: 1440,
+  spinning: 1740,
+  'fly-right': 960,
+  'fly-left': 960,
   focus: 2010,
   landing: 1200,
+  recording: 2100,
 } as const
 export type Action = keyof typeof durations
 export const actions = Object.keys(durations) as Action[]
@@ -40,8 +41,17 @@ function windowed(t: number, start: number, peak: number, hold: number, end: num
   return ease((t - start) / (peak - start)) * (1 - ease((t - hold) / (end - hold)))
 }
 
+/** Continuous flight controls. Heading and climb are signed, thrust and
+ * braking are positive. All controls have unit magnitude or less. */
+export interface Course {
+  heading: number
+  climb: number
+  thrust: number
+  brake: number
+}
+
 /** One 512-unit pose. Optional wingPhase re-times strokes for sparse sprite grids. */
-export function poseAt(action: Action, phase: number, wingPhase?: number) {
+export function poseAt(action: Action, phase: number, wingPhase?: number, course?: Course) {
   const u = phase - Math.floor(phase),
     a = 2 * PI * u,
     s = sin(a),
@@ -58,8 +68,8 @@ export function poseAt(action: Action, phase: number, wingPhase?: number) {
   let beat = round(durations[action] / 270) * a,
     turn = 0,
     glide = 0,
-    power = 0.88,
-    mirror = false
+    power = 0.88
+  let steering: Steering | undefined
   let bob = 1.3,
     flash = 0
   switch (action) {
@@ -126,21 +136,33 @@ export function poseAt(action: Action, phase: number, wingPhase?: number) {
       halo = 1 + 0.16 * s2
       break
     case 'review':
-      turn = 0.73
-      power = 0.65
-      x += 31 * s
-      bank = -18 + 9 * c
-      y += 8 * s2
-      halo = 1 + 0.2 * cos(3 * a)
-      flash = 0.65 * bell(u - 0.52, 0.095)
+      steering = { heading: 0.56 + 0.17 * rise, spread: 0 }
+      power = 0.57
+      x += 16 * rise
+      bank = -15 + 7 * rise
+      y += 4 * s
+      halo = 1 + 0.14 * rise
       break
     case 'typing':
-      beat = 7 * a
-      bank = 9 * s3
-      x += 10 * s3
-      y += 5 * cos(6 * a)
-      orb = 1 + 0.035 * cos(6 * a)
+      steering = { heading: 0.54 + 0.08 * rise, spread: 2 }
+      power = 0.58
+      beat = 5 * a + 0.25 * s
+      bank = -13 + 3 * s
+      x += 7 * rise
+      y = 303 - 5 * s
+      halo = 1 + 0.1 * rise
       break
+    case 'recording': {
+      const settle = windowed(u, 0.58, 0.75, 0.8, 1)
+      steering = { heading: 0.62 - 0.13 * settle, spread: 1 }
+      power = 0.56 + 0.18 * settle
+      bank = -15 + 9 * rise - 4 * settle
+      x += 8 * rise
+      y = 298 + 15 * rise - 9 * settle
+      orb = 1 + 0.05 * settle
+      halo = 1 + 0.21 * settle
+      break
+    }
     case 'sleeping':
       power = 0.12
       beat = a
@@ -184,53 +206,122 @@ export function poseAt(action: Action, phase: number, wingPhase?: number) {
       y -= 27 * rise
       beat = 7 * a
       break
-    case 'nodding':
-      turn = 0.71
-      bank = -18 - 10 * s2
-      y += 17 * s2
-      power = 0.52
+    case 'nodding': {
+      // Two bows with a small lift before each dip. The second is softer.
+      const dip = bell(u - 0.34, 0.085) + 0.67 * bell(u - 0.62, 0.08)
+      const lift = bell(u - 0.19, 0.09) + 0.65 * bell(u - 0.49, 0.075)
+      beat = 5 * a + 0.48 * s2
+      steering = { heading: 0.39 + 0.22 * dip, spread: 7 * lift - 5 * dip }
+      bank = -5 + 12 * dip - 5 * lift
+      y = 304 + 23 * dip - 8 * lift
+      power = 0.8 + 0.24 * lift
+      bob = 2.8
       break
-    case 'shaking':
-      bank = 16 * s3
-      x += 30 * s3
-      beat = 6 * a
+    }
+    case 'shaking': {
+      // Look first. The center catches up a fraction later, then settles.
+      const envelope = windowed(u, 0.06, 0.2, 0.65, 0.94)
+      const sweep = 4 * PI * (u - 0.14)
+      const glance = sin(sweep) * envelope * (1.13 - 0.38 * u)
+      const follow = sin(sweep - 0.72) * envelope
+      steering = { heading: 1.1 * glance, spread: 3 * envelope }
+      bank = -9 * follow
+      x += 11 * follow
+      y = 306 - 7 * glance * glance
+      scale = 0.92
+      beat = 6 * a + 0.24 * s2
+      power = 0.8 + 0.18 * envelope
+      bob = 2.5
       break
-    case 'spinning':
-      bank = (a - s) / rad
-      y = 256 + 42 * c
-      scale = 0.81
-      halo = 1 + 0.18 * rise
+    }
+    case 'spinning': {
+      // A horizontal circuit viewed from above. Tangential heading leads
+      // the orbit, while the outside wing supports the bank.
+      const theta = a - 0.72 * s
+      const depth = cos(theta),
+        lateral = sin(theta)
+      const speed = 1 - 0.72 * c
+      steering = { heading: 0.88 * cos(theta + 0.22), spread: 3 * speed }
+      x += 90 * lateral
+      y = 280 + 51 * depth - 10 * speed
+      scale = 0.74 + 0.13 * depth - 0.1 * lateral * lateral
+      bank = -16 * lateral - 9 * depth
+      halo = 1 + 0.12 * depth
+      beat = 8 * a - 0.52 * s
+      power = 0.82 + 0.12 * speed
+      bob = 3
       break
+    }
     case 'fly-left':
-    case 'fly-right':
-      mirror = action === 'fly-left'
-      bank = -38 + 6 * s2
-      x += mirror ? -23 : 23
-      y = 269 + 9 * s2
-      turn = 0.96
-      beat = 5 * a
-      power = 1
+    case 'fly-right': {
+      const { heading, climb, thrust, brake } = course ?? {
+        heading: action === 'fly-left' ? -1 : 1,
+        climb: 0.38 * s,
+        thrust: 0.8 + 0.13 * c,
+        brake: 0,
+      }
+      steering = { heading: heading * (0.53 + 0.19 * thrust), spread: 10 * brake + 4 * climb }
+      bank = heading * (-10 - 10 * thrust + 6 * climb + 24 * brake)
+      x += heading * (7 + 9 * thrust)
+      y = 303 + 5 * s - 5 * climb + 6 * brake
+      scale = 0.88
+      beat = 5 * a + 0.34 * s
+      power = 0.91 + 0.14 * thrust + 0.12 * brake
+      bob = 4 + 2 * thrust
+      halo = 1 + 0.08 * thrust + 0.1 * brake
       break
-    case 'focus':
-      turn = 0.92
-      power = 0.48
-      bank = -23 + 5 * s
-      y = 286 + 9 * s
+    }
+    case 'focus': {
+      const facing = course?.heading ?? 1
+      steering = { heading: 0.56 * facing, spread: 1.5 }
+      bank = facing * (-12 + 3 * s - 8 * (course?.climb ?? 0))
+      y = 302 + 6 * s
+      beat = 8 * a + 0.28 * s
       halo = 1.14 + 0.14 * c
+      power = 0.7
       break
-    case 'landing':
-      glide = 0.6 * rise
-      power = 1 - 0.85 * rise
-      y += 41 * rise
-      beat = 4 * a + 1.5 * s
-      orb = 1 - 0.07 * rise
+    }
+    case 'landing': {
+      const sink = windowed(u, 0.12, 0.55, 0.62, 0.95)
+      const brake = bell(u - 0.38, 0.13)
+      steering = { heading: 0.24 * s, spread: 14 * brake }
+      power = 0.9 - 0.61 * sink + 0.28 * brake
+      y = 303 + 39 * sink - 7 * brake
+      beat = 5 * a + 1.1 * s
+      orb = 1 - 0.06 * sink
       break
+    }
   }
 
   if (wingPhase !== undefined) beat = 2 * PI * wingPhase + 0.8
   y += bob * cos(beat - 0.5)
   const row = [x, y, 83 * scale * orb, 212 * scale * halo]
   for (let i = 0; i < 3; i++) {
+    // Reuse the three glints for small task cues, clear of the wing sweep.
+    if (action === 'typing') {
+      const pulse = windowed(u - 0.18 * i, 0.03, 0.21, 0.23, 0.44)
+      row.push(x + 103 + 31 * i, y - 44 - 14 * pulse, 0, 0, 7 + 4 * pulse)
+      continue
+    }
+    if (action === 'recording') {
+      // Write left to right, hold, then gather the lines back into the light.
+      const ink = ease((u - 0.04 - 0.15 * i) / 0.15)
+      const fold = ease((u - 0.71 + 0.04 * i) / 0.21)
+      const half = (i === 2 ? 18 : 31) * ink * (1 - fold)
+      row.push(
+        x + 102 + half - 40 * fold,
+        y + (22 * i - 68) * (1 - fold),
+        half,
+        0,
+        6 * ease(ink * 4) * (1 - fold),
+      )
+      continue
+    }
+    if (action === 'review') {
+      const scan = i === 1
+      row.push(x + 98 + (scan ? 16 + 52 * rise : 42 * i), y - 47, 0, scan ? 12 : 0, scan ? 6 : 5)
+      continue
+    }
     const z = 4.8 * u - 2.41 - 0.046 * i
     let k = flash,
       radius = 138
@@ -245,14 +336,18 @@ export function poseAt(action: Action, phase: number, wingPhase?: number) {
     row.push(x + radius * dx, y + radius * dy, dx * k * 11, dy * k * 11, scale * k * 7)
   }
   const ca = cos(bank * rad),
-    sa = sin(bank * rad),
-    sign = mirror ? -1 : 1
+    sa = sin(bank * rad)
   const stroke = { beat, glide, turn, power }
   // Keep the path order stable across direction changes for interpolation.
-  for (let i = 0; i < 4; i++)
-    wing(stroke, i < 2 ? sign : -sign, i === 0 || i === 3, (px, py) => {
-      row.push(x + sign * scale * (ca * px - sa * py), y + scale * (sa * px + ca * py))
-    })
+  const emit = (px: number, py: number) => {
+    row.push(x + scale * (ca * px - sa * py), y + scale * (sa * px + ca * py))
+  }
+  for (let i = 0; i < 4; i++) {
+    const side = i < 2 ? 1 : -1,
+      upper = i === 0 || i === 3
+    if (steering) airfoil(stroke, steering, side, upper, emit)
+    else wing(stroke, side, upper, emit)
+  }
   return row.map((v) => round(v) || 0)
 }
 

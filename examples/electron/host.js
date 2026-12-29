@@ -8,7 +8,11 @@ function follow() {
     previous = key
   }
 }
-document.querySelectorAll('input,#second').forEach((el) => {
+// Only signal activity. The overlay never needs the input value.
+document.querySelector('#first').addEventListener('input', () => {
+  window.companion.command({ v: 1, type: 'play', action: 'typing', once: true })
+})
+document.querySelectorAll('input,#second,#record').forEach((el) => {
   el.addEventListener('focus', () => {
     target = el
     previous = null
@@ -34,7 +38,7 @@ document.querySelectorAll('[data-action]').forEach(
         v: 1,
         type: 'play',
         action: el.dataset.action,
-        once: ['success', 'waving'].includes(el.dataset.action),
+        once: ['success', 'waving', 'review', 'recording'].includes(el.dataset.action),
       })
     }),
 )
