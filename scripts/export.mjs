@@ -48,11 +48,11 @@ try {
           }
           ctx.save()
           ctx.translate((i + 0.5) * w, (r + 0.5) * h)
-          Navi.paint(ctx, pose, w * 0.99, { style, effects: !atlas })
+          Navi.paint(ctx, pose, w * (atlas ? 0.99 : 0.88), { style, effects: !atlas })
           ctx.restore()
         }
       })
-      if (atlas) {
+      {
         rows.forEach(([key, n], r) => {
           for (let i = 0; i < cols; i++) {
             const { data } = ctx.getImageData(i * w, r * h, w, h)

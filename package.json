@@ -18,10 +18,12 @@
     "./assets/*": "./assets/*"
   },
   "files": [
-    "dist",
+    "dist/*.js",
     "assets",
     "examples/electron",
-    "docs"
+    "docs",
+    "dist/*.d.ts",
+    "dist/navi.html"
   ],
   "scripts": {
     "build": "tsc && node scripts/demo.mjs",
@@ -29,7 +31,11 @@
     "assets": "npm run build && node scripts/export.mjs",
     "dev": "npm run build && electron examples/electron/main.cjs",
     "smoke": "npm run build && electron examples/electron/main.cjs --smoke",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "mac:helper": "mkdir -p dist && swiftc examples/electron/focus.swift -o dist/navi-focus",
+    "mac:focus": "npm run build && npm run mac:helper && electron examples/electron/main.cjs --system-focus",
+    "browser": "npm run build && node test/browser.mjs",
+    "preview": "npm run build && node scripts/preview.mjs"
   },
   "devDependencies": {
     "electron": "45.8.2",

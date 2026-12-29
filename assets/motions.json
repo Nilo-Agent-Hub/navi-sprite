@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "image": "motions.png",
+  "cell": [
+    128,
+    128
+  ],
+  "frames": 12,
+  "rows": [
+    {
+      "action": "idle",
+      "ms": 4800
+    },
+    {
+      "action": "listening",
+      "ms": 2400
+    },
+    {
+      "action": "working",
+      "ms": 1600
+    },
+    {
+      "action": "waiting",
+      "ms": 2400
+    },
+    {
+      "action": "thinking",
+      "ms": 2800
+    },
+    {
+      "action": "review",
+      "ms": 2400
+    },
+    {
+      "action": "typing",
+      "ms": 1200
+    },
+    {
+      "action": "sleeping",
+      "ms": 4000
+    },
+    {
+      "action": "waving",
+      "ms": 1200
+    },
+    {
+      "action": "jumping",
+      "ms": 1000
+    },
+    {
+      "action": "success",
+      "ms": 1600
+    },
+    {
+      "action": "failed",
+      "ms": 2000
+    },
+    {
+      "action": "surprised",
+      "ms": 1200
+    },
+    {
+      "action": "nodding",
+      "ms": 1200
+    },
+    {
+      "action": "shaking",
+      "ms": 1200
+    },
+    {
+      "action": "spinning",
+      "ms": 1600
+    },
+    {
+      "action": "fly-right",
+      "ms": 800
+    },
+    {
+      "action": "fly-left",
+      "ms": 800
+    },
+    {
+      "action": "focus",
+      "ms": 2000
+    },
+    {
+      "action": "landing",
+      "ms": 1200
+    }
+  ]
+}

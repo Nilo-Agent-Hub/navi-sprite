@@ -1,0 +1,42 @@
+# 动作、素材和焦点指令
+
+## 为什么单独传焦点
+
+调研的格式中，动作播放、桌宠通信和系统焦点各自有成熟做法。没有找到一个同时覆盖它们、又被浏览器、Electron 与 Codex 共同实现的协议。
+
+| 参考 | 适合做什么 | 本库的选择 |
+| --- | --- | --- |
+| [Live2D Cubism Motion](https://docs.live2d.com/en/cubism-sdk-manual/motion/) | 用曲线改变模型参数 | 借鉴参数化动作，提供 Canvas 自绘角色。未包含 Cubism SDK、模型或文件导入器 |
+| [Rive State Machines](https://rive.app/docs/runtimes/state-machines)、[dotLottie v2](https://dotlottie.io/spec/) | 封装动画、状态和事件 | 宿主可把自己的状态映射到 play。库本身不解析 .riv 或 .lottie |
+| [伺か SSTP](https://ssp.shillest.net/ukadoc/manual/spec_sstp.html)、[surfaces.txt](https://ssp.shillest.net/ukadoc/manual/descript_shell_surfaces.html) | 在支持的桌宠宿主中传递事件、切换立绘帧 | 可以写事件适配器。本库不开放监听端口，也不执行外部脚本 |
+| [Codex pet contract](https://github.com/openai/skills/blob/main/skills/.curated/hatch-pet/references/codex-pet-contract.md) 与 [动画行](https://github.com/openai/skills/blob/main/skills/.curated/hatch-pet/references/animation-rows.md) | 固定行列和帧时序的宠物包 | 单独导出 8×9 透明图集。由客户端选动作，宠物包本身没有飞向任意坐标的接口 |
+| [CSSOM View](https://www.w3.org/TR/cssom-view-1/)、[Electron screen](https://www.electronjs.org/docs/latest/api/screen) | 给出控件与显示器几何信息 | 在宿主边界转换单位。只把矩形交给动画层 |
+
+## Navi 指令 v1
+
+这是一组库内约定，适合本地调用或受信 IPC。以 TypeScript 的 `Command` 和运行时 `accepts` 为准。每次发送一个对象。传输、鉴权、重试和业务状态由宿主负责。库不注册全局消息监听。
+
+| 示例 | 含义 |
+| --- | --- |
+| `{"v":1,"type":"play","action":"working"}` | 设置持续动作 |
+| `{"v":1,"type":"play","action":"success","once":true}` | 短暂覆盖持续动作一个周期。在减弱动态时跳过一次性动作 |
+| `{"v":1,"type":"fly","point":{"x":320,"y":190},"scale":0.7}` | 飞到指定中心，缩放范围 0.15 至 2，默认 1 |
+| `{"v":1,"type":"focus","rect":{"x":48,"y":80,"width":120,"height":32}}` | 在目标旁以 42% 大小停住，优先右、左、上、下。四侧空间都不足时尽量减少遮挡 |
+| `{"v":1,"type":"patrol"}` | 在舞台左右两侧来回飞，每端停留 700 ms |
+| `{"v":1,"type":"home"}` | 停止跟随或巡航，回到默认位置并恢复大小 |
+
+`send` 对无效命令返回 false。参数必须是有限数，绝对值上限 10⁷，尺寸不可为负。用可信来源构造只含上述字段的纯 JSON。跨边界时先校验发送窗口、来源、消息大小与字段，拒绝任意频道转发。迅速改道时从已飞到的位置接续。旅行中的方向动作优先，其次为尚未过期的一次性动作和持续动作。空闲时贴近目标会切换为专注。方向动作只改变姿势，位移由 fly、focus、patrol、home 控制。头像的 activity 优先级为等待、工作、倾听、待机。
+
+## 坐标与权限
+
+- Web 的原点在舞台内边缘左上，单位为 CSS 像素，向右下为正。建议使用铺满视口、无变换、无滚动且 overflow 为 hidden 的专用层。传入 DOM 元素时在同一文档中跟随，元素消失或离开舞台时回家。减弱动态时只在事件、滚动或尺寸更新时重绘，纯位置变化可再次调用 focus。
+- Electron 的 `focusScreen` 接收**全局 DIP**。渲染进程从 getBoundingClientRect 得到 CSS 像素，主进程乘网页缩放系数并加内容区原点。物理像素应先在宿主中按所在显示器转换，避免重复乘 devicePixelRatio。支持负屏幕原点。浮层一次覆盖一个工作区，跨屏时迁移窗口，切换显示器的瞬间可能跳变。Wayland 对定位和置顶有限制。
+- [Electron 窗口示例](https://www.electronjs.org/docs/latest/tutorial/custom-window-interactions)使用不可聚焦、鼠标穿透的本地透明窗口。仅主进程调用 [BrowserWindow](https://www.electronjs.org/docs/latest/api/browser-window)。示例通过隔离的 preload 传递矩形与动作。宿主退出时销毁窗口，避免悬挂。打包应用需保留相对目录和静态 HTML，避免把主进程示例打进网页。
+- 跨应用焦点需要本机接口。macOS 可选助手使用 [AXUIElement](https://developer.apple.com/documentation/applicationservices/axuielement)，每 200 ms 读取当前控件位置和尺寸，仅在变化时输出。它不会请求权限或读取控件值。授权缺失时继续使用应用内焦点。定制控件可能只提供容器边界，精确光标位置需由编辑器传入。发布时应随应用签名并管理助手生命周期。
+- Windows 可接 [UI Automation](https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-obtainingelements)，Linux 可接 [AT-SPI](https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/)。本库提供统一矩形入口，这两个系统的原生采集器未包含。
+
+## 自己换素材
+
+`src/motion.ts` 负责姿势，`src/paint.ts` 负责绘制。修改动作时同步 durations 和演示页标签。每个动作按相位 0 到 1 循环，20 ms 采样，在帧间线性插值。中断时从上一帧平滑混合 180 ms。独立 `ClipPlayer` 也可装入别的等宽数值轨道，混合时长由数据决定。返回值是复用的缓冲区，需持久保存时先复制，同一时间重复采样返回 undefined。
+
+桌面轨道 `assets/tracks.json` 依次存储 x、y、倾角、视线 x/y、睁眼、笑容、张嘴、伸缩、招手、伸手、收翼、笑眼、眉形、转圈 cos/sin、提示、星光、睡眠、镜片、泪滴、键盘、振翅 cos/sin、周期 sin/cos。倾角以弧度表示，位移按 210 单位设计格绘制。轨道需搭配绘制函数，单用贴图的宿主可选择 `motions.json` 与 `motions.png`。旧头像的贝塞尔路径数据有自己的绘制函数，复用同一个 ClipPlayer 即可。

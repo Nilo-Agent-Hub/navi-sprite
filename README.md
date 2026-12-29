@@ -1,0 +1,99 @@
+# Navi · 纳薇
+
+一只用 TypeScript 和 Canvas 2D 画出来的桌面精灵。纳薇会来回飞，缩小后停在按钮或输入框旁边，转头看向目标，再飞回原处。浏览器运行时零依赖，支持透明背景、减弱动态和离线使用。
+
+![招手、飞向树梢、月亮和湖边，再回家庆祝](docs/flight.gif)
+
+## 先试飞
+
+在本仓目录用 Node.js 24 和 npm 运行以下命令。
+
+```sh
+npm ci
+npm run build
+# 直接打开 dist/navi.html
+npm run dev
+```
+
+HTML 包含完整舞台与全部动作。点场景空处可以自由飞行，按 Tab 或点三个标记可以体验焦点跟随。`npm run dev` 打开 Electron 控制窗和桌面透明层。点击输入框再点检查按钮，纳薇会飞到各自旁边。关闭控制窗即退出。
+
+## 在自己的项目里用
+
+在本仓运行 `npm pack`，然后在应用目录用 `npm install /path/to/nilo-agent-hub-navi-sprite-0.1.0.tgz` 安装本地包。也可以直接使用编译后的 `dist/index.js` 和同目录模块。
+
+### Web
+
+```ts
+import { mount } from '@nilo-agent-hub/navi-sprite'
+
+const layer = document.createElement('div')
+layer.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1000'
+document.body.append(layer)
+const navi = mount(layer, { size: 136, palette: 'grove' })
+navi.patrol()
+const onFocus = (event: FocusEvent) => {
+  if (event.target instanceof Element) navi.focus(event.target)
+}
+document.addEventListener('focusin', onFocus)
+
+// 在宿主相应的事件处理器中调用
+function onStart() { navi.play('working') }
+function onDone() {
+  navi.play('idle')
+  navi.home()
+  navi.play('success', true)
+}
+function dispose() {
+  document.removeEventListener('focusin', onFocus)
+  navi.destroy()
+  layer.remove()
+}
+```
+
+小头像可传入独立的相对定位方形容器，设置 `overflow:hidden`，使用 `mount(tile, { size: tile.clientWidth, style: 'light', home: a => ({x:a.width/2, y:a.height/2}) })`。要复用已有角色的数值轨道，可直接导入 `@nilo-agent-hub/navi-sprite/player`，把采样结果交给自己的绘制函数。
+
+### Electron 主进程
+
+```js
+const { app } = require('electron')
+const { createOverlay } = require('@nilo-agent-hub/navi-sprite/electron')
+app.whenReady().then(async () => {
+  const navi = createOverlay()
+  await navi.loaded
+  navi.send({ v: 1, type: 'patrol' })
+  // 聚焦时用实际全局 DIP 矩形替换这里的示例值
+  function onFocus(rect) { navi.focusScreen(rect) }
+  function onBlur() { navi.send({ v: 1, type: 'home' }) }
+  app.once('before-quit', () => navi.destroy())
+  // 将 onFocus 和 onBlur 接到宿主的焦点事件
+})
+```
+
+[完整窗口与 IPC 示例](examples/electron/main.cjs) 演示如何把应用里的控件换算为屏幕坐标。跨应用时可由宿主直接提供全局 DIP 矩形。macOS 另有可选的 `npm run mac:focus`，需要 Swift 工具链和辅助功能权限。默认示例只跟随自己的控件。
+
+## 动作和素材
+
+| 用途 | 内容 |
+| --- | --- |
+| 对话和任务 | idle、listening、working、waiting、thinking、review、typing、sleeping |
+| 表情和反馈 | waving、jumping、success、failed、surprised、nodding、shaking、spinning |
+| 飞行姿势 | fly-right、fly-left、focus、landing |
+| 外观 | 叶芽 sprout、光球 light。叶芽支持 grove、frost、dusk 三色 |
+| [透明姿势](assets/poses) | 20 张 512×512 PNG，另有 [光球](assets/light.png) |
+| [通用逐帧图](assets/motions.png) | 20 行各 12 帧，每格 128×128，按 [描述文件](assets/motions.json) 的行序和周期播放 |
+| [动作轨道](assets/tracks.json) | 与 paint 配合使用的数值通道 |
+| [Codex 宠物包](assets/codex/navi) | pet.json 和透明 spritesheet.png。将整个 navi 目录放入 `$CODEX_HOME/pets/`，默认路径为 `~/.codex/pets/navi/`。已有同名宠物时先保留原文件 |
+
+Codex 的九行动画由客户端控制。任意坐标飞行和跨应用跟随需要运行 Web 或 Electron 宿主。[协议比较与指令参考](docs/protocol.md) 列出坐标、权限、素材和替换方式。
+
+## 复现和验证
+
+- `npm test` 构建并测试轨道、改道、边界、连续跟随与减弱动态。
+- `npm run browser` 在本机 Chrome 检查所有动作、响应式布局、焦点切换与卸载。
+- `npm run smoke` 在有桌面的环境启动临时 Electron 窗口，检查聚焦、返航和双向巡航。
+- `npm run assets` 用 Chrome 从同一套前端绘制函数导出素材，检查 Codex 单元格边界。可设置 `CHROME` 指向 Chromium 可执行文件。
+- `npm run preview` 用 Chrome 和 FFmpeg 录制首页 GIF。不同系统的 Canvas 抗锯齿可能有细微差别。
+
+## 许可
+
+代码、角色绘制、场景和本仓生成的素材使用 [MIT 许可](LICENSE)。画面由本仓曲线与绘制代码生成，无外部贴图或字体文件。引用的宿主、工具与格式各自遵循其许可。
