@@ -1,6 +1,7 @@
 import { Flight, accepts, type Command, type Point, type Rect, type Location } from './flight.js'
 import { makeTracks, durations, poseAt, type Action } from './motion.js'
 import { paint, type PaintOptions } from './paint.js'
+import { Trail, drawTrail, type TrailStyle } from './trail.js'
 import { Airborne } from './airborne.js'
 import { ClipPlayer } from './player.js'
 
@@ -8,7 +9,7 @@ export interface Options extends PaintOptions {
   size?: number
   home?: (area: Rect) => Point
   reducedMotion?: boolean
-  trails?: boolean
+  trails?: boolean | TrailStyle
 }
 
 let tracks: ReturnType<typeof makeTracks> | undefined
@@ -54,7 +55,7 @@ export function mount(host: HTMLElement, options: Options = {}) {
     disposed = false,
     visible = true
   let target: Element | undefined, prev: Rect | undefined
-  let history: (Point & { at: number; radius: number })[] = []
+  const trail = new Trail()
   let orbitMix = 0,
     drawnAt = clock()
 
@@ -124,47 +125,53 @@ export function mount(host: HTMLElement, options: Options = {}) {
     const pixels = Math.ceil(diameter * Math.min(3, window.devicePixelRatio || 1))
     if (canvas.width !== pixels || canvas.height !== pixels) canvas.width = canvas.height = pixels
     const dpr = pixels / diameter
+    const wake =
+      !still && options.trails !== false && options.effects !== false
+        ? trail.sample(
+            now,
+            centerX + (pose[0] - 256) * unit,
+            centerY + (pose[1] - 256) * unit,
+            pose[2] * unit,
+            size,
+            !!dir || circling,
+          )
+        : undefined
+    // Slide the existing tile toward the wake without moving the pet. Keep
+    // the same backing-store size even for a full-screen desktop overlay.
+    const tail = wake?.path[wake.path.length - 1]
+    const room = Math.max(0, diameter / 2 - size * scale * 0.6)
+    const shift = (delta: number) =>
+      Math.round(Math.max(-room, Math.min(room, delta * 0.38)) * dpr) / dpr
+    const dx = tail ? shift(tail.x - centerX) : 0,
+      dy = tail ? shift(tail.y - centerY) : 0
     canvas.style.transform =
       'translate3d(' +
-      (Math.round(centerX * dpr) / dpr - diameter / 2) +
+      (Math.round(centerX * dpr) / dpr + dx - diameter / 2) +
       'px,' +
-      (Math.round(centerY * dpr) / dpr - diameter / 2) +
+      (Math.round(centerY * dpr) / dpr + dy - diameter / 2) +
       'px,0)'
     ctx!.setTransform(dpr, 0, 0, dpr, pixels / 2, pixels / 2)
     ctx!.clearRect(-diameter / 2, -diameter / 2, diameter, diameter)
-    if (!still && options.trails !== false && options.effects !== false) {
-      const orbX = centerX + (pose[0] - 256) * unit,
-        orbY = centerY + (pose[1] - 256) * unit
-      history = history.filter(
-        (p) => now - p.at < 320 && Math.hypot(centerX - p.x, centerY - p.y) < diameter * 0.46,
+    ctx!.translate(-dx, -dy)
+    if (wake) {
+      ctx!.translate(-centerX, -centerY)
+      drawTrail(
+        ctx!,
+        wake,
+        size,
+        typeof options.trails === 'string' ? options.trails : 'comet',
+        options.palette ?? 'grove',
       )
-      const prev = history[history.length - 1]
-      if (
-        (dir || circling) &&
-        (!prev || (now - prev.at >= 22 && Math.hypot(orbX - prev.x, orbY - prev.y) > 4))
-      )
-        history.push({ x: orbX, y: orbY, at: now, radius: unit * pose[2] * 0.14 })
-      for (const p of history) {
-        const t = (now - p.at) / 320
-        ctx!.globalAlpha = 0.85 * (1 - t)
-        ctx!.fillStyle = '#fff4b5'
-        ctx!.beginPath()
-        ctx!.arc(
-          p.x - centerX,
-          p.y - centerY + 10 * t * t,
-          Math.max(0.1, p.radius * (1 - t)),
-          0,
-          2 * Math.PI,
-        )
-        ctx!.fill()
-      }
-      ctx!.globalAlpha = 1
+      ctx!.translate(centerX, centerY)
     }
     paint(ctx!, pose, size * scale, options)
   }
   function tick() {
     frame = 0
-    if (disposed || document.hidden || !visible) return
+    if (disposed || document.hidden || !visible) {
+      trail.reset()
+      return
+    }
     draw(clock())
     if (!reduced()) frame = requestAnimationFrame(tick)
   }
@@ -177,6 +184,7 @@ export function mount(host: HTMLElement, options: Options = {}) {
     const bounds = area()
     if (bounds.width === lastBounds.width && bounds.height === lastBounds.height) return
     lastBounds = bounds
+    trail.reset()
     flight.resize(bounds, home(bounds), clock())
     prev = undefined
     refresh()
@@ -184,7 +192,7 @@ export function mount(host: HTMLElement, options: Options = {}) {
   function preference() {
     flight.reduce(reduced(), clock())
     if (reduced()) airborne = new Airborne()
-    history = []
+    if (reduced() || options.trails === false || options.effects === false) trail.reset()
     refresh()
   }
   function scroll() {

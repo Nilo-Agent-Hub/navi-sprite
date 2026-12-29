@@ -23,7 +23,7 @@ HTML 包含完整舞台与全部动作。可以打开三分之一速慢放，观
 
 ## 在自己的项目里用
 
-在本仓运行 `npm pack`，然后在应用目录用 `npm install /path/to/nilo-agent-hub-navi-sprite-0.3.1.tgz` 安装本地包。也可以直接使用编译后的 `dist/index.js` 和同目录模块。
+在本仓运行 `npm pack`，然后在应用目录用 `npm install /path/to/nilo-agent-hub-navi-sprite-0.3.2.tgz` 安装本地包。也可以直接使用编译后的 `dist/index.js` 和同目录模块。
 
 ### Web
 
@@ -55,6 +55,19 @@ function dispose() {
 ```
 
 小头像可传入独立的相对定位方形容器，设置 `overflow:hidden`，使用 `mount(tile, { size: tile.clientWidth, style: 'light', home: a => ({x:a.width/2, y:a.height/2}) })`。要复用已有角色的数值轨道，可直接导入 `@nilo-agent-hub/navi-sprite/player`，把采样结果交给自己的绘制函数。
+
+### 试飞尾迹
+
+点「来回飞」，再从「彗尾」菜单切换样式。点场景两端可以观察提速，飞到一半点反方向可以观察急转。尾迹只跟随实际位移和绕圈，悬停振翅时不会持续发光。
+
+| `trails` | 效果 |
+| --- | --- |
+| `'comet'` 或 `true` | 默认彗尾，渐细的光带和少量微光 |
+| `'ribbon'` | 流光，突出转弯的弧度 |
+| `'dust'` | 微尘，沿飞行路径散开的小光点 |
+| `false` | 关闭尾迹，保留光晕和提示光 |
+
+可在 `mount` 时指定，也可在飞行中调用 `navi.configure({ trails: 'ribbon' })`。减弱动态时自动关闭尾迹。桌面浮层和 Web 共享同一套实现。
 
 ### Electron 主进程
 

@@ -28,11 +28,12 @@ try {
     150: '[data-action="spinning"]',
     194: '#home',
     200: '#patrol',
-    238: '[aria-label="树梢"]',
-    265: '[aria-label="月亮"]',
-    295: '#home',
+    236: '[aria-label="树梢"]',
+    261: '[aria-label="月亮"]',
+    290: '[aria-label="湖边"]',
+    310: '#home',
   }
-  for (let i = 0; i < 323; i++) {
+  for (let i = 0; i < 336; i++) {
     if (steps[i]) await page.evaluate((selector) => document.querySelector(selector).click(), steps[i])
     await page.clock.runFor(40)
     await page.screenshot({ clip, path: join(dir, i + '.png') })

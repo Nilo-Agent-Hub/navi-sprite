@@ -48,6 +48,10 @@ function restore() {
 }
 one('#home').onclick = restore
 const slow = one('#slow')
+const trails = one('#trails')
+trails.onchange = () => {
+  pet.configure({ trails: trails.value === 'off' ? false : trails.value })
+}
 slow.onclick = () => {
   const on = slow.getAttribute('aria-pressed') !== 'true'
   slow.setAttribute('aria-pressed', on)
@@ -105,16 +109,15 @@ document.querySelectorAll('[data-palette]').forEach(
       previews()
     }),
 )
-function toggle() {
-  reduced = !reduced
-  slow.disabled = reduced
-  one('#patrol').disabled = reduced
+function updateControls() {
+  slow.disabled = trails.disabled = one('#patrol').disabled = reduced
   one('#motion').setAttribute('aria-pressed', reduced)
+}
+one('#motion').onclick = () => {
+  reduced = !reduced
+  updateControls()
   if (reduced && pet.state.mode === 'patrol') restore()
   pet.configure({ reducedMotion: reduced })
 }
-one('#motion').setAttribute('aria-pressed', reduced)
-one('#patrol').disabled = reduced
-slow.disabled = reduced
-one('#motion').onclick = toggle
+updateControls()
 previews()
