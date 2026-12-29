@@ -1,27 +1,36 @@
 # Navi · 纳薇
 
-一只用 TypeScript 和 Canvas 2D 画出来的桌面精灵。纳薇会来回飞，缩小后停在按钮或输入框旁边，转头看向目标，再飞回原处。浏览器运行时零依赖，支持透明背景、减弱动态和离线使用。
+**[▶ 在线试飞 · Live demo](https://nilo-agent-hub.github.io/navi-sprite/)**　·　[完整动图](docs/flight.gif)　·　[离线版 HTML](https://nilo-agent-hub.github.io/navi-sprite/#offline)
 
-![输入、记录、专注、摇头、绕飞、巡航、缩小跟随与返航](docs/flight.gif)
+纳薇是用 TypeScript 和 Canvas 2D 绘制的桌面精灵。她会跟着焦点飞到按钮或输入框旁，缩小后悬停，焦点移开时再飞回来。
 
-纳薇的上翼沿翼面长 207 单位，球体基准半径 83 单位。待机、倾听、工作、等待沿用原头像的四翼曲线和节奏。转身时，远侧翅膀随透视自然缩短。
+[![纳薇振翅巡航，依次飞到树梢、月亮和湖边，再返回中央。点击进入在线试飞。](docs/preview.gif)](https://nilo-agent-hub.github.io/navi-sprite/)
 
-飞行时，上翼先发力，下翼稍后跟上。爬升、滑行、减速用不同的翼展和倾角。突然换目标时，纳薇保留刚才的速度，转弯时仍在拍翅。摇头以左右转身为主，转圈时沿椭圆飞行，远处看起来更小。
+点上图就能试飞，无需安装。点林间空处让纳薇自由飞行，点月亮看她缩小跟随焦点。选「来回飞」可以比较微尘、彗尾和流光，打开「慢放」可以看清转弯时的翼尖。
 
-## 先试飞
+| 输入中 · `typing` | 记录中 · `recording` | 检查中 · `review` |
+| :---: | :---: | :---: |
+| ![三颗光点依次轻跳](docs/typing.gif) | ![三行短光逐行写出](docs/recording.gif) | ![光束在两点之间扫过](docs/review.gif) |
 
-在本仓目录用 Node.js 24 和 npm 运行以下命令。
+[试试全部 21 个动作](https://nilo-agent-hub.github.io/navi-sprite/) · [Web 接入](#web) · [Electron 接入](#electron-主进程) · [动作素材与 Codex 宠物包](#动作和素材)
+
+## 在本地运行
+
+要离线试飞，在[试飞页底部](https://nilo-agent-hub.github.io/navi-sprite/#offline)点「保存离线版 HTML」，双击下载的文件就能打开。
+
+要从源码构建或体验桌面浮层，在仓库目录用 Node.js 24 和 npm 运行以下命令。
 
 ```sh
 npm ci
-npm run build
-# 直接打开 dist/navi.html
-npm run dev
+npm run build   # 用浏览器打开 dist/navi.html
+npm run dev     # 启动 Electron 控制窗和透明桌面浮层
 ```
 
-HTML 包含完整舞台与全部动作。可以打开三分之一速慢放，观察翼尖、转身和减速。点场景空处可以自由飞行，按 Tab 或点三个标记可以体验焦点跟随。`npm run dev` 打开 Electron 控制窗和桌面透明层。在输入框打字，或点击检查、记录，纳薇会飞到控件旁演示对应动作。示例仅传递位置和动作，不发送或保存输入内容。关闭控制窗即退出。
+在控制窗的输入框里打字，或点击检查、记录，纳薇会飞到控件旁演示对应动作。示例仅传递位置和动作，不发送或保存输入内容。关闭控制窗即退出。
 
 ## 在自己的项目里用
+
+纳薇支持 Web 和 Electron，提供透明背景和减弱动态选项。浏览器运行时零依赖。
 
 在本仓运行 `npm pack`，然后在应用目录用 `npm install /path/to/nilo-agent-hub-navi-sprite-0.3.3.tgz` 安装本地包。也可以直接使用编译后的 `dist/index.js` 和同目录模块。
 
@@ -113,6 +122,12 @@ function onTaskEnd() { navi.play('idle') }
 
 Codex 的九行动画由客户端控制。等待和检查行带有提示光。输入和记录可在 Web、Electron 或通用素材中单独使用。任意坐标飞行和跨应用跟随需要运行 Web 或 Electron 宿主。[协议比较与指令参考](docs/protocol.md) 列出坐标、权限、素材和替换方式。
 
+### 翼展与飞行
+
+纳薇的上翼沿翼面长 207 单位，球体基准半径 83 单位。待机、倾听、工作、等待沿用原头像的四翼曲线和节奏。转身时，远侧翅膀随透视自然缩短。
+
+飞行时，上翼先发力，下翼稍后跟上。爬升、滑行、减速用不同的翼展和倾角。突然换目标时，纳薇保留刚才的速度，转弯时仍在拍翅。摇头以左右转身为主，转圈时沿椭圆飞行，远处看起来更小。
+
 ## 从 0.2 升级
 
 指令和 v2 轨道格式不变。typing 仍使用原来的动作名和周期，recording 追加在逐帧图末行。四个原头像动作和过渡保持原样。左右飞、摇头和转圈的周期已调整，使用逐帧素材时请同步更新 motions.json 和 motions.png。预览时可用 `navi.setPlaybackRate(1 / 3)` 慢放，传入 1 恢复原速。
@@ -127,7 +142,8 @@ Codex 的九行动画由客户端控制。等待和检查行带有提示光。�
 - `npm run browser` 在本机 Chrome 检查所有动作、响应式布局、焦点切换与卸载。
 - `npm run smoke` 在有桌面的环境启动临时 Electron 窗口，检查聚焦、返航和双向巡航。
 - `npm run assets` 用 Chrome 从同一套前端绘制函数导出素材，检查 Codex 单元格边界。可设置 `CHROME` 指向 Chromium 可执行文件。
-- `npm run preview` 用 Chrome 和 FFmpeg 录制首页 GIF。不同系统的 Canvas 抗锯齿可能有细微差别。
+- `npm run site` 将单文件演示和 MIT 许可写入 `docs/index.html`。GitHub Pages 从 main 的 `/docs` 提供预览，CI 会检查页面与当前构建是否一致。
+- `npm run preview` 用 Chrome 和 FFmpeg 录制首页短片、完整动图和三种任务动作。不同系统的 Canvas 抗锯齿可能有细微差别。
 
 ## 许可
 
