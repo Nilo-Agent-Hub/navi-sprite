@@ -1,0 +1,41 @@
+{
+  "name": "@nilo-agent-hub/navi-sprite",
+  "version": "0.1.0",
+  "description": "Navi, a tiny reactive Canvas companion for browsers and desktop overlays",
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:Nilo-Agent-Hub/navi-sprite",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./player": {
+      "types": "./dist/player.d.ts",
+      "import": "./dist/player.js"
+    },
+    "./electron": "./examples/electron/overlay.cjs",
+    "./assets/*": "./assets/*"
+  },
+  "files": [
+    "dist",
+    "assets",
+    "examples/electron",
+    "docs"
+  ],
+  "scripts": {
+    "build": "tsc && node scripts/demo.mjs",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "assets": "npm run build && node scripts/export.mjs",
+    "dev": "npm run build && electron examples/electron/main.cjs",
+    "smoke": "npm run build && electron examples/electron/main.cjs --smoke",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3"
+  }
+}
