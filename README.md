@@ -2,7 +2,9 @@
 
 一只用 TypeScript 和 Canvas 2D 画出来的桌面精灵。纳薇会来回飞，缩小后停在按钮或输入框旁边，转头看向目标，再飞回原处。浏览器运行时零依赖，支持透明背景、减弱动态和离线使用。
 
-![招手、飞向树梢、月亮和湖边，再回家庆祝](docs/flight.gif)
+![招呼、飞向树梢、月亮和湖边，再回家庆祝](docs/flight.gif)
+
+纳薇的上翼沿翼面长 207 单位，球体基准半径 83 单位。待机、倾听、工作、等待沿用原头像的四翼曲线和节奏。转身时，远侧翅膀随透视自然缩短。
 
 ## 先试飞
 
@@ -19,7 +21,7 @@ HTML 包含完整舞台与全部动作。点场景空处可以自由飞行，按
 
 ## 在自己的项目里用
 
-在本仓运行 `npm pack`，然后在应用目录用 `npm install /path/to/nilo-agent-hub-navi-sprite-0.1.0.tgz` 安装本地包。也可以直接使用编译后的 `dist/index.js` 和同目录模块。
+在本仓运行 `npm pack`，然后在应用目录用 `npm install /path/to/nilo-agent-hub-navi-sprite-0.2.0.tgz` 安装本地包。也可以直接使用编译后的 `dist/index.js` 和同目录模块。
 
 ### Web
 
@@ -78,13 +80,17 @@ app.whenReady().then(async () => {
 | 对话和任务 | idle、listening、working、waiting、thinking、review、typing、sleeping |
 | 表情和反馈 | waving、jumping、success、failed、surprised、nodding、shaking、spinning |
 | 飞行姿势 | fly-right、fly-left、focus、landing |
-| 外观 | 叶芽 sprout、光球 light。叶芽支持 grove、frost、dusk 三色 |
-| [透明姿势](assets/poses) | 20 张 512×512 PNG，另有 [光球](assets/light.png) |
+| 外观 | 长翼光球。grove 为原配色，可选 frost、dusk 两种色调 |
+| [透明姿势](assets/poses) | 20 张 512×512 PNG，[待机首帧](assets/light.png) |
 | [通用逐帧图](assets/motions.png) | 20 行各 12 帧，每格 128×128，按 [描述文件](assets/motions.json) 的行序和周期播放 |
 | [动作轨道](assets/tracks.json) | 与 paint 配合使用的数值通道 |
 | [Codex 宠物包](assets/codex/navi) | pet.json 和透明 spritesheet.png。将整个 navi 目录放入 `$CODEX_HOME/pets/`，默认路径为 `~/.codex/pets/navi/`。已有同名宠物时先保留原文件 |
 
 Codex 的九行动画由客户端控制。任意坐标飞行和跨应用跟随需要运行 Web 或 Electron 宿主。[协议比较与指令参考](docs/protocol.md) 列出坐标、权限、素材和替换方式。
+
+## 从 0.1 升级
+
+删除旧的 style 设置即可使用光球。动作名称与焦点指令保持不变。自定义绘制器请同时升级到 v2 轨道，旧的 26 通道数据不再适用。只调用 mount、play 或 focusScreen 时无需处理轨道。
 
 ## 复现和验证
 
