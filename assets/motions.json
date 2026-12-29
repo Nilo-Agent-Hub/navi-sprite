@@ -17,7 +17,7 @@
     },
     {
       "action": "working",
-      "ms": 1600
+      "ms": 2400
     },
     {
       "action": "waiting",
@@ -25,7 +25,7 @@
     },
     {
       "action": "thinking",
-      "ms": 2800
+      "ms": 2790
     },
     {
       "action": "review",
@@ -37,7 +37,7 @@
     },
     {
       "action": "sleeping",
-      "ms": 4000
+      "ms": 3990
     },
     {
       "action": "waving",
@@ -45,15 +45,15 @@
     },
     {
       "action": "jumping",
-      "ms": 1000
+      "ms": 990
     },
     {
       "action": "success",
-      "ms": 1600
+      "ms": 1590
     },
     {
       "action": "failed",
-      "ms": 2000
+      "ms": 2010
     },
     {
       "action": "surprised",
@@ -69,19 +69,19 @@
     },
     {
       "action": "spinning",
-      "ms": 1600
+      "ms": 1590
     },
     {
       "action": "fly-right",
-      "ms": 800
+      "ms": 810
     },
     {
       "action": "fly-left",
-      "ms": 800
+      "ms": 810
     },
     {
       "action": "focus",
-      "ms": 2000
+      "ms": 2010
     },
     {
       "action": "landing",

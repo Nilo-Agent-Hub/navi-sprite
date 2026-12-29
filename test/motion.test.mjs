@@ -23,7 +23,7 @@ test('all tracks sample at fractional frames, hold the transition pose and loop'
     assert.deepEqual(player.sample(key, 0), poseAt(key, 0))
     assert.equal(player.sample(key, 0), undefined)
     const middle = frames[0].map((n, i) => n + 0.5 * (frames[1][i] - n))
-    assert.deepEqual(player.sample(key, 10), middle)
+    assert.deepEqual(player.sample(key, tracks.frameMs / 2), middle)
     assert.deepEqual(player.sample(key, durations[key]), frames[0])
   }
   const seed = poseAt('sleeping', 0)
@@ -31,7 +31,7 @@ test('all tracks sample at fractional frames, hold the transition pose and loop'
   assert.deepEqual(player.sample('waiting', 0), seed)
   const transition = [...player.sample('waiting', 63)]
   assert.deepEqual(player.sample('working', 67), transition)
-  assert.deepEqual(player.sample('working', 267), tracks.clips.working[10])
+  assert.deepEqual(player.sample('working', 67 + 10 * tracks.frameMs), tracks.clips.working[10])
   assert.throws(() => new ClipPlayer({ ...tracks, frameMs: 0 }), RangeError)
   assert.equal(activity(true, true, true), 'waiting')
   assert.equal(activity(false, true, false), 'listening')
@@ -103,4 +103,30 @@ test('patrol alternates, motion reduction stops travel, tiny areas shrink the ti
   assert.deepEqual(f.sample(6100), { ...point, scale: 2 })
   f.resize({ x: 0, y: 0, width: 30, height: 30 }, home, 6200)
   assert.deepEqual(f.sample(6200), { x: 15, y: 15, scale: 0.25 })
+})
+
+test('long-wing silhouette, original four loops and full-size pose bounds', async () => {
+  const { createHash } = await import('node:crypto')
+  const { frameMs, blendMs, clips } = makeTracks()
+  assert.equal(frameMs, 30)
+  assert.equal(blendMs, 220)
+  const first = clips.idle[0]
+  assert.deepEqual(first.slice(0, 4), [256, 312, 82, 203])
+  // The upper-wing tips after two cubic segments on each side.
+  assert.deepEqual(first.slice(31, 33), [395, 96])
+  assert.deepEqual(first.slice(97, 99), [144, 77])
+  for (const rows of Object.values(clips))
+    for (const row of rows) {
+      assert.equal(row.length, 111)
+      assert.ok(row.slice(19).every((n) => n > 0 && n < 512))
+    }
+  // Each digest locks every sampled coordinate, including glints and foreshortening.
+  const references = {
+    idle: 'c568c59d9a7646d6e569f63872adbec046ca40cee14382b5076a350ab5323947',
+    working: 'df4cbca7a8d88d59651ab0eef3d8741bc07fb4c4648366e6afd9e8719b4830fb',
+    listening: '7f9e2e22882bc1e88afc9299af3766087b0298c2b2c691881cee1410227b4d6d',
+    waiting: 'a5de58e58ec6dddb4eb3179469e711667dd537218effb559abb5684b624af1e2',
+  }
+  for (const [key, digest] of Object.entries(references))
+    assert.equal(createHash('sha256').update(JSON.stringify(clips[key])).digest('hex'), digest, key)
 })

@@ -30,25 +30,26 @@ try {
   await mkdir('assets/codex/navi', { recursive: true })
   await mkdir('assets/poses', { recursive: true })
   async function png(path, spec) {
-    const data = await page.evaluate(({ rows, w, h, cols, style, atlas }) => {
+    const data = await page.evaluate(({ rows, w, h, cols, atlas }) => {
       const canvas = document.createElement('canvas')
       canvas.width = cols * w
       canvas.height = h * rows.length
       const ctx = canvas.getContext('2d')
       rows.forEach(([key, n], r) => {
         for (let i = 0; i < n; i++) {
+          // Sparse grids need a slower wing cadence. Preserve the opening pose.
           const phase = n === 1 ? (key === 'idle' ? 0 : 0.42) : i / n
-          const pose = Navi.poseAt(key, phase)
-          if (atlas) {
-            // Coarse frame grids would alias a full wingbeat per cell.
-            const flap = (2 * Math.PI * i * (n > 5 ? 2 : 1)) / n
-            pose[22] = Math.cos(flap)
-            pose[23] = Math.sin(flap)
-            if (key === 'idle' && i === 4) pose[5] = 0.06
-          }
+          const sample = atlas && key === 'idle' ? phase * 0.18 : phase
+          const wing = atlas ? phase * (n > 5 ? 2 : 1) : n > 1 ? phase * 3 : undefined
+          const pose = Navi.poseAt(key, sample, wing)
           ctx.save()
           ctx.translate((i + 0.5) * w, (r + 0.5) * h)
-          Navi.paint(ctx, pose, w * (atlas ? 0.99 : 0.88), { style, effects: !atlas })
+          // Keep the halo inside its own cell even during a jump.
+          const margin = atlas ? 0 : Math.max(3, Math.ceil(w * 0.015))
+          ctx.beginPath()
+          ctx.rect(-w / 2 + margin, -h / 2 + margin, w - 2 * margin, h - 2 * margin)
+          ctx.clip()
+          Navi.paint(ctx, pose, w, { effects: !atlas })
           ctx.restore()
         }
       })
@@ -72,14 +73,14 @@ try {
     await writeFile('assets/' + path + '.png', Buffer.from(data, 'base64'))
   }
   await png('codex/navi/spritesheet', { rows: layout, w: 192, h: 208, cols: 8, atlas: true })
-  await png('light', { rows: [['idle', 1]], w: 512, h: 512, cols: 1, style: 'light' })
+  await png('light', { rows: [['idle', 1]], w: 512, h: 512, cols: 1 })
   for (const key of actions) await png('poses/' + key, { rows: [[key, 1]], w: 512, h: 512, cols: 1 })
   await png('motions', { rows: actions.map((key) => [key, 12]), w: 128, h: 128, cols: 12 })
   const json = (file, obj) => writeFile('assets/' + file + '.json', JSON.stringify(obj, null, 2) + '\n')
   await json('codex/navi/pet', {
     id: 'navi',
     displayName: 'Navi · 纳薇',
-    description: 'A little leaf courier with four fluttering wings.',
+    description: 'A warm light with four fluttering wings.',
     spritesheetPath: 'spritesheet.png',
   })
   await json('motions', {
@@ -92,7 +93,7 @@ try {
   const tracks = makeTracks()
   await writeFile(
     'assets/tracks.json',
-    JSON.stringify({ version: 1, ...tracks }, (_, v) => (typeof v === 'number' ? +v.toFixed(5) : v)),
+    JSON.stringify({ version: 2, size: 512, cubics: [4, 3, 3, 4], ...tracks }),
   )
   console.log('Exported', actions.length, 'poses, tracks, contact sheet and 57 Codex frames')
 } finally {

@@ -1,6 +1,6 @@
 {
   "name": "@nilo-agent-hub/navi-sprite",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Navi, a tiny reactive Canvas companion for browsers and desktop overlays",
   "type": "module",
   "license": "MIT",

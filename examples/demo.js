@@ -4,7 +4,7 @@ const one = (selector) => document.querySelector(selector)
 const scene = one('#scene')
 new ResizeObserver(() => woods(one('#woods'))).observe(scene)
 const pet = mount(scene, {
-  size: Math.min(210, scene.clientWidth * 0.48),
+  size: Math.min(220, scene.clientWidth * 0.48),
   home: ({ width, height }) => ({ x: width / 2, y: height * 0.48 }),
 })
 const press = (selector, current) =>
@@ -18,7 +18,7 @@ const names = [
   '检查',
   '敲键盘',
   '打盹',
-  '招手',
+  '招呼',
   '跳跃',
   '庆祝',
   '难过',
@@ -31,8 +31,7 @@ const names = [
   '专注',
   '落地',
 ]
-let style = 'sprout',
-  palette = 'grove',
+let palette = 'grove',
   reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
 function select(el, text) {
   press('nav button,.marker', el)
@@ -69,7 +68,7 @@ function previews() {
     const ctx = el.getContext('2d')
     ctx.setTransform(1, 0, 0, 1, 75, 75)
     ctx.clearRect(-75, -75, 150, 150)
-    paint(ctx, poseAt(actions[i], i ? 0.42 : 0), 142, { palette, style })
+    paint(ctx, poseAt(actions[i], i ? 0.42 : 0), 142, { palette })
   })
 }
 actions.forEach((action, i) => {
@@ -86,13 +85,6 @@ actions.forEach((action, i) => {
   }
   one('#actions').append(el)
 })
-one('#style').onclick = () => {
-  one('#themes').hidden = style === 'sprout'
-  style = style === 'light' ? 'sprout' : 'light'
-  one('#style').textContent = style === 'light' ? '叶芽版' : '光球版'
-  pet.configure({ style })
-  previews()
-}
 document.querySelectorAll('[data-palette]').forEach(
   (el) =>
     (el.onclick = () => {
