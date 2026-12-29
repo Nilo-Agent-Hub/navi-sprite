@@ -24,6 +24,8 @@ export interface PaintOptions {
   palette?: Palette
   style?: 'light'
   effects?: boolean
+  /** Override the three task glints independently of the halo. */
+  signals?: boolean
   look?: { x: number; y: number }
 }
 
@@ -68,15 +70,20 @@ export function paint(
   ctx.fill()
   ctx.strokeStyle = tone.orb
   ctx.lineCap = 'round'
-  if (options.effects !== false)
+  if (options.signals ?? options.effects !== false)
     for (let i = 4; i < 19; i += 5) {
       if (pose[i + 4] <= 0) continue
       const cx = pose[i],
         cy = pose[i + 1],
         dx = pose[i + 2],
         dy = pose[i + 3]
-      ctx.lineWidth = 2 * pose[i + 4]
       ctx.beginPath()
+      if (dx === 0 && dy === 0) {
+        ctx.arc(cx, cy, pose[i + 4], 0, Math.PI * 2)
+        ctx.fill()
+        continue
+      }
+      ctx.lineWidth = 2 * pose[i + 4]
       ctx.moveTo(cx - dx, cy - dy)
       ctx.lineTo(cx + dx, cy + dy)
       ctx.stroke()

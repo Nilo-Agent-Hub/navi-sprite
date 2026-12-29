@@ -21,15 +21,18 @@ try {
   await page.clock.runFor(32)
   const clip = await page.locator('#scene').boundingBox()
   const steps = {
-    0: '#actions button:nth-child(15)',
-    38: '#actions button:nth-child(16)',
-    82: '#home',
-    88: '#patrol',
-    126: '[aria-label="树梢"]',
-    153: '[aria-label="月亮"]',
-    183: '#home',
+    0: '[data-action="typing"]',
+    32: '[data-action="recording"]',
+    85: '[data-action="focus"]',
+    112: '[data-action="shaking"]',
+    150: '[data-action="spinning"]',
+    194: '#home',
+    200: '#patrol',
+    238: '[aria-label="树梢"]',
+    265: '[aria-label="月亮"]',
+    295: '#home',
   }
-  for (let i = 0; i < 211; i++) {
+  for (let i = 0; i < 323; i++) {
     if (steps[i]) await page.evaluate((selector) => document.querySelector(selector).click(), steps[i])
     await page.clock.runFor(40)
     await page.screenshot({ clip, path: join(dir, i + '.png') })

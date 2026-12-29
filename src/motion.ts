@@ -22,6 +22,7 @@ export const durations = {
   'fly-left': 960,
   focus: 2010,
   landing: 1200,
+  recording: 2100,
 } as const
 export type Action = keyof typeof durations
 export const actions = Object.keys(durations) as Action[]
@@ -135,21 +136,33 @@ export function poseAt(action: Action, phase: number, wingPhase?: number, course
       halo = 1 + 0.16 * s2
       break
     case 'review':
-      turn = 0.73
-      power = 0.65
-      x += 31 * s
-      bank = -18 + 9 * c
-      y += 8 * s2
-      halo = 1 + 0.2 * cos(3 * a)
-      flash = 0.65 * bell(u - 0.52, 0.095)
+      steering = { heading: 0.56 + 0.17 * rise, spread: 0 }
+      power = 0.57
+      x += 16 * rise
+      bank = -15 + 7 * rise
+      y += 4 * s
+      halo = 1 + 0.14 * rise
       break
     case 'typing':
-      beat = 7 * a
-      bank = 9 * s3
-      x += 10 * s3
-      y += 5 * cos(6 * a)
-      orb = 1 + 0.035 * cos(6 * a)
+      steering = { heading: 0.54 + 0.08 * rise, spread: 2 }
+      power = 0.58
+      beat = 5 * a + 0.25 * s
+      bank = -13 + 3 * s
+      x += 7 * rise
+      y = 303 - 5 * s
+      halo = 1 + 0.1 * rise
       break
+    case 'recording': {
+      const settle = windowed(u, 0.58, 0.75, 0.8, 1)
+      steering = { heading: 0.62 - 0.13 * settle, spread: 1 }
+      power = 0.56 + 0.18 * settle
+      bank = -15 + 9 * rise - 4 * settle
+      x += 8 * rise
+      y = 298 + 15 * rise - 9 * settle
+      orb = 1 + 0.05 * settle
+      halo = 1 + 0.21 * settle
+      break
+    }
     case 'sleeping':
       power = 0.12
       beat = a
@@ -260,7 +273,7 @@ export function poseAt(action: Action, phase: number, wingPhase?: number, course
     }
     case 'focus': {
       const facing = course?.heading ?? 1
-      steering = { heading: 0.71 * facing, spread: 1.5 }
+      steering = { heading: 0.56 * facing, spread: 1.5 }
       bank = facing * (-12 + 3 * s - 8 * (course?.climb ?? 0))
       y = 302 + 6 * s
       beat = 8 * a + 0.28 * s
@@ -284,6 +297,31 @@ export function poseAt(action: Action, phase: number, wingPhase?: number, course
   y += bob * cos(beat - 0.5)
   const row = [x, y, 83 * scale * orb, 212 * scale * halo]
   for (let i = 0; i < 3; i++) {
+    // Reuse the three glints for small task cues, clear of the wing sweep.
+    if (action === 'typing') {
+      const pulse = windowed(u - 0.18 * i, 0.03, 0.21, 0.23, 0.44)
+      row.push(x + 103 + 31 * i, y - 44 - 14 * pulse, 0, 0, 7 + 4 * pulse)
+      continue
+    }
+    if (action === 'recording') {
+      // Write left to right, hold, then gather the lines back into the light.
+      const ink = ease((u - 0.04 - 0.15 * i) / 0.15)
+      const fold = ease((u - 0.71 + 0.04 * i) / 0.21)
+      const half = (i === 2 ? 18 : 31) * ink * (1 - fold)
+      row.push(
+        x + 102 + half - 40 * fold,
+        y + (22 * i - 68) * (1 - fold),
+        half,
+        0,
+        6 * ease(ink * 4) * (1 - fold),
+      )
+      continue
+    }
+    if (action === 'review') {
+      const scan = i === 1
+      row.push(x + 98 + (scan ? 16 + 52 * rise : 42 * i), y - 47, 0, scan ? 12 : 0, scan ? 6 : 5)
+      continue
+    }
     const z = 4.8 * u - 2.41 - 0.046 * i
     let k = flash,
       radius = 138

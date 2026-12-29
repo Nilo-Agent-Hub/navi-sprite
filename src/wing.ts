@@ -130,8 +130,7 @@ export function airfoil(
       y = cos(sweep),
       p = sin(pitch),
       q = cos(pitch)
-    // Orthogonal span and chord vectors in the wing plane, foreshortened
-    // only by projection. Rear depth is negative.
+    // Orthogonal span and chord vectors before projection. Rear depth is negative.
     const spanX = side * x * q * yawX - p * yawZ
     const spanY = sign * y * q
     const edgeX = side * (y * cos(roll) - x * p * sin(roll)) * yawX - q * sin(roll) * yawZ
@@ -149,7 +148,19 @@ export function airfoil(
       x += (length * dx) / 4
       y += (length * dy) / 4
     }
-    const [, , ex, ey] = axes(t)
-    emit(x + width * ex, y + width * ey)
+    const [sx, sy, ex, ey] = axes(t)
+    // Edge-on, the projected chord can run along the spar or even flip
+    // winding. Ease it towards a rounded silhouette normal to the spar.
+    const inv = (side * sign) / Math.hypot(sx, sy)
+    const nx = sy * inv,
+      ny = -sx * inv
+    const visible = ex * nx + ey * ny
+    const mix = Math.max(0, Math.min(1, (0.8 - visible) / 0.55))
+    const weight = mix * mix * (3 - 2 * mix)
+    const thickness = upper ? 0.57 : 0.62
+    emit(
+      x + width * (ex + weight * (nx * thickness - ex)),
+      y + width * (ey + weight * (ny * thickness - ey)),
+    )
   }
 }

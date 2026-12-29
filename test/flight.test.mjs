@@ -10,6 +10,26 @@ const range = (arr) => Math.max(...arr) - Math.min(...arr)
 const samples = (key) => Array.from({ length: 120 }, (_, i) => poseAt(key, i / 120))
 const tip = (p, i) => Math.hypot(p[i] - p[0], p[i + 1] - p[1])
 
+test('focus keeps both upper wings wide and inside the tile throughout each independent wing beat', () => {
+  for (const heading of [-1, -0.5, 0, 0.5, 1])
+    for (const climb of [-1, 0, 1])
+      for (let i = 0; i < 8; i++)
+        for (let j = 0; j < 32; j++) {
+          const p = poseAt('focus', i / 8, j / 32, { heading, climb, thrust: 0, brake: 0 })
+          assert.ok(p.slice(19).every((v) => v >= 12 && v <= 500))
+          for (const wing of [19, 85]) {
+            // The first and third cubic endpoints sit opposite one another.
+            // Measure their signed separation perpendicular to the root-tip axis.
+            const dx = p[wing + 12] - p[0],
+              dy = p[wing + 13] - p[1]
+            const span = Math.hypot(dx, dy)
+            const area = dx * (p[wing + 19] - p[wing + 7]) - dy * (p[wing + 18] - p[wing + 6])
+            assert.ok(span - p[2] > 50)
+            assert.ok((wing === 19 ? area : -area) / span > 25)
+          }
+        }
+})
+
 test('both headings expose a real stroke independent of whole-body movement', () => {
   for (const key of ['fly-left', 'fly-right']) {
     const poses = samples(key)

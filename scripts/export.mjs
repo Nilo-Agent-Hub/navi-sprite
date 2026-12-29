@@ -46,10 +46,23 @@ try {
           ctx.translate((i + 0.5) * w, (r + 0.5) * h)
           // Keep the halo inside its own cell even during a jump.
           const margin = atlas ? 0 : Math.max(3, Math.ceil(w * 0.015))
+          // A clipped PNG can pass the empty-border check even with a missing
+          // tip. Bound the entire wing control polygon before clipping the glow.
+          const insetX = (512 * margin) / w
+          const insetY = (512 * (margin + (w - h) / 2)) / w
+          for (let j = 19; j < pose.length; j += 2) {
+            const x = pose[j],
+              y = pose[j + 1]
+            if (x < insetX || x > 512 - insetX || y < insetY || y > 512 - insetY)
+              throw Error('Clipped wing ' + key + ' ' + i)
+          }
           ctx.beginPath()
           ctx.rect(-w / 2 + margin, -h / 2 + margin, w - 2 * margin, h - 2 * margin)
           ctx.clip()
-          Navi.paint(ctx, pose, w, { effects: !atlas })
+          Navi.paint(ctx, pose, w, {
+            effects: !atlas,
+            signals: !atlas || key === 'waiting' || key === 'review',
+          })
           ctx.restore()
         }
       })

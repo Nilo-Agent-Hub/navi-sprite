@@ -86,6 +86,10 @@
     {
       "action": "landing",
       "ms": 1200
+    },
+    {
+      "action": "recording",
+      "ms": 2100
     }
   ]
 }
