@@ -159,7 +159,7 @@ export function mount(host: HTMLElement, options: Options = {}) {
         ctx!,
         wake,
         size,
-        typeof options.trails === 'string' ? options.trails : 'comet',
+        typeof options.trails === 'string' ? options.trails : 'dust',
         options.palette ?? 'grove',
       )
       ctx!.translate(centerX, centerY)

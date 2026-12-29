@@ -108,7 +108,13 @@ const colors = {
   dusk: ['#ff99c1', '#fff0c9'],
 }
 
-function ribbon(ctx: CanvasRenderingContext2D, wake: Wake, glow: string, light: string) {
+function ribbon(
+  ctx: CanvasRenderingContext2D,
+  wake: Wake,
+  glow: string,
+  light: string,
+  strength: number,
+) {
   const { path, length, radius, power, opacity } = wake
   const head = path[0],
     tail = path[path.length - 1]
@@ -129,7 +135,7 @@ function ribbon(ctx: CanvasRenderingContext2D, wake: Wake, glow: string, light: 
     shade.addColorStop(0.48, color + 'ac')
     shade.addColorStop(1, color + '00')
     ctx.fillStyle = shade
-    ctx.globalAlpha = opacity * alpha
+    ctx.globalAlpha = opacity * alpha * strength
     ctx.beginPath()
     for (const side of [1, -1]) {
       const offset = side * scale
@@ -201,7 +207,8 @@ export function drawTrail(
 ) {
   const [glow, light] = colors[palette]
   ctx.save()
-  if (style !== 'dust') ribbon(ctx, wake, glow, light)
+  // In comet mode let the sparks lead. Only hint at their path during a dash.
+  if (style !== 'dust') ribbon(ctx, wake, glow, light, style === 'comet' ? 0.1 + 0.12 * wake.power : 1)
   if (style !== 'ribbon') dust(ctx, wake, size, light)
   ctx.restore()
 }

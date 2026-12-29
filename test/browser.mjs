@@ -12,6 +12,7 @@ try {
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(pathToFileURL('dist/navi.html').href)
   const buttons = page.locator('#actions button')
+  assert.equal(await page.inputValue('#trails'), 'dust')
   await page.locator('#patrol').click()
   for (const style of ['ribbon', 'dust', 'off', 'comet']) await page.selectOption('#trails', style)
   await page.locator('#motion').click()
@@ -101,7 +102,7 @@ try {
   await page.clock.pauseAt(new Date(2026, 0, 1, 1, 1, 0))
   await page.evaluate(() => {
     const stage = document.querySelector('main')
-    window.pets = [false, true, 'dust', 'ribbon', 'comet'].map((trails) => {
+    window.pets = [false, true, 'dust', 'ribbon', 'comet', undefined].map((trails) => {
       const pet = Navi.mount(stage, { size: 100, trails, home: () => ({ x: 60, y: 210 }) })
       pet.send({ v: 1, type: 'fly', point: { x: 540, y: 210 } })
       return pet
@@ -117,22 +118,34 @@ try {
         const m = new DOMMatrix(tile.style.transform)
         ctx.drawImage(tile, m.e, m.f, tile.clientWidth, tile.clientHeight)
         const { data } = ctx.getImageData(0, 0, 600, 420)
-        let visible = 0,
+        let alpha = 0,
+          visible = 0,
           core = 0
         for (let j = 3; j < data.length; j += 4) {
+          alpha += data[j]
           if (data[j] > 10) visible++
           if (data[j] === 255) core++
         }
-        return { visible, core }
+        return { visible, core, alpha }
       })
   })
   await page.clock.runFor(336)
-  const [off, defaultTrail, dust, ribbon, comet] = await page.evaluate(() => readTrails())
-  assert.deepEqual(defaultTrail, comet)
-  for (const style of [dust, ribbon, comet]) {
-    assert.ok(style.visible > off.visible)
-    assert.ok(Math.abs(style.core - off.core) < 10)
+  for (const palette of ['frost', 'dusk', 'grove']) {
+    const [off, enabled, dust, ribbon, comet, defaultTrail] = await page.evaluate((palette) => {
+      pets.forEach((pet) => pet.configure({ palette }))
+      return readTrails()
+    }, palette)
+    assert.deepEqual(defaultTrail, dust)
+    assert.deepEqual(enabled, dust)
+    for (const style of [dust, ribbon, comet]) {
+      assert.ok(style.visible > off.visible)
+      assert.ok(Math.abs(style.core - off.core) < 10)
+    }
+    // Compare only the added light band, excluding the orb and shared sparks.
+    const ratio = (comet.alpha - dust.alpha) / (ribbon.alpha - off.alpha)
+    assert.ok(ratio > 0.1 && ratio < 0.35, palette + ' comet opacity ' + ratio)
   }
+  const [off] = await page.evaluate(() => readTrails())
   await page.evaluate(() => {
     pets[2].configure({ trails: false })
     pets[3].configure({ effects: false })
@@ -150,6 +163,7 @@ try {
   await page.evaluate(() => {
     window.zoomed = Navi.mount(document.querySelector('main'), {
       size: 80,
+      trails: 'comet',
       home: () => ({ x: 300, y: 340 }),
     })
     zoomed.send({ v: 1, type: 'fly', point: { x: 300, y: 340 }, scale: 2 })
